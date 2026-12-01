@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أدمن - مكتبة أحمد الأعمى</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:#052e16;color:#fff;padding:16px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff;margin:6px 0}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#22c55e;font-weight:800;cursor:pointer;margin:6px 0}
+.card{background:#111827;border:1px solid #334155;border-radius:16px;padding:14px;margin:10px 0}
+.qr{background:#fff;padding:10px;border-radius:12px;text-align:center;color:#000}
+</style>
+</head>
+<body>
+<div id="login"><h2 style="text-align:center">🟢 أدمن مكتبة أحمد الأعمى</h2><input id="pass" type="password" placeholder="كلمة سر الأدمن"><button class="btn" onclick="login()">دخول</button><p id="err" style="color:#f87171;text-align:center"></p></div>
+<div id="panel" style="display:none">
+<h2>📚 إضافة ملف جديد</h2>
+<input id="fname" placeholder="اسم الملف - مثلاً درس 1">
+<input id="fcode" placeholder="كود الملف - مثلاً 1234">
+<input type="file" id="ffile">
+<p id="status" style="color:#a7f3d0;text-align:center"></p>
+<button class="btn" onclick="uploadFile()">رفع + حفظ + توليد QR ✅</button>
+<h3>📄 الملفات</h3><div id="files"></div>
+</div>
+<script>
+var SCRIPT_URL = "حط_الرابط_هون";
+var PASS="ahmadalamaenglish";
+function login(){ if(document.getElementById('pass').value==PASS){ document.getElementById('login').style.display='none'; document.getElementById('panel').style.display='block'; render(); } else document.getElementById('err').textContent='❌ كلمة السر غلط'; }
+async function uploadFile(){
+  var name=document.getElementById('fname').value.trim();
+  var code=document.getElementById('fcode').value.trim();
+  var file=document.getElementById('ffile').files[0];
+  if(!name||!code||!file) return alert('اكتب الاسم والكود واختار ملف');
+  document.getElementById('status').textContent='⏳ عم يرفع... لا تسكر الصفحة';
+  var reader=new FileReader();
+  reader.onload=async function(){
+    var base64=reader.result.split(',')[1];
+    await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'upload',name:name,code:code,file:base64,mime:file.type})});
+    document.getElementById('status').textContent='✅ تم الرفع';
+    document.getElementById('fname').value=''; document.getElementById('fcode').value=''; document.getElementById('ffile').value='';
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+async function delFile(code){ if(!confirm('حذف؟')) return; await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'del',code})}); render(); }
+async function render(){
+  var books=await (await fetch(SCRIPT_URL)).json();
+  document.getElementById('files').innerHTML=books.map(f=>{
+    var link=location.origin+location.pathname.replace('admin.html','index.html')+'?code='+f.code;
+    var qr='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(link);
+    return `<div class="card"><b>📄 ${f.name}</b><br>كود: <b>${f.code}</b><div class="qr"><img src="${qr}"><br>${f.name}</div><button class="btn" onclick="window.print()">🖨️ طباعة QR</button><button class="btn" style="background:#ef4444" onclick="delFile('${f.code}')">حذف</button></div>`;
+  }).join('')||'لا ملفات بعد';
+}
+</script>
+</body>
+</html>
